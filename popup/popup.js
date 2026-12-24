@@ -36,20 +36,10 @@ async function isDriveOn() {
 
 // ---------- Checking folder names ----------
 
-// TODO (Aditi): return true if `name` is already in `folders`, otherwise false.
-//
-//   folderExists(["DBMS", "Java"], "Java")  should be true
-//   folderExists(["DBMS", "Java"], "java")  should be true (ignore upper/lower case)
-//   folderExists(["DBMS", "Java"], "OS")    should be false
-//
-// Why ignore case? Macs and Windows PCs normally treat "Java" and "java"
-// as the same folder.
-//
-// Hints:
-//   - Which string method turns text into lower case?
-//   - Look up the array method some(). What does its callback need to return?
+// Ignores upper and lower case, because Macs and Windows PCs normally treat
+// "Java" and "java" as the same folder.
 function folderExists(folders, name) {
-  return false; // Placeholder: duplicates are allowed until you replace this.
+  return folders.some((folder) => folder.toLowerCase() === name.toLowerCase());
 }
 
 // Returns an error message, or an empty string if the name is fine.

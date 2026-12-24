@@ -16,7 +16,14 @@
         <h1 id="folder-name"></h1>
         <div id="item-count"></div>
       </div>
+      <button id="delete-folder-button" class="quiet" type="button">Delete folder</button>
     </header>
+    <p id="message" class="error" role="alert"></p>
     <ul id="saved-list" class="glass"></ul>
+
+    <div id="undo-bar" role="status" hidden>
+      <span id="undo-text"></span>
+      <button id="undo-button" class="pill" type="button">Undo</button>
+    </div>
   </body>
 </html>

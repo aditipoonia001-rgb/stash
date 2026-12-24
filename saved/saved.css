@@ -94,10 +94,6 @@ li > div:nth-child(2) {
   font-weight: 700;
 }
 
-@media (max-width: 520px) {
-  .thumbnail { width: 72px; height: 54px; }
-}
-
 /* Names and comments: click to edit. */
 .editable {
   display: block;
@@ -177,6 +173,31 @@ li > div:nth-child(2) {
   flex-basis: 100%;
 }
 
+/* For actions you rarely need. */
+.quiet {
+  padding: 6px;
+  border: none;
+  border-radius: 8px;
+  color: var(--muted);
+  background: none;
+}
+
+.quiet:hover {
+  color: var(--error);
+  background: rgb(255 255 255 / 70%);
+}
+
+li > .quiet {
+  align-self: flex-end; /* Bottom right corner, away from everything else you click. */
+  margin: 0 -6px -6px -4px;
+}
+
+header .quiet {
+  flex: none;
+  margin-left: auto;
+  padding: 6px 10px;
+}
+
 .buttons {
   display: flex;
   flex-wrap: wrap;
@@ -187,4 +208,37 @@ li > div:nth-child(2) {
 .buttons .pill {
   padding: 6px 14px;
   font-size: 13px;
+}
+
+#undo-bar {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: calc(100vw - 32px);
+  padding: 8px 8px 8px 20px;
+  border-radius: 99px;
+  color: #fff;
+  background: var(--ink);
+  box-shadow: 0 10px 30px rgb(18 20 27 / 30%);
+  transform: translateX(-50%);
+}
+
+#undo-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#undo-button {
+  flex: none;
+  padding: 6px 16px;
+  color: var(--ink);
+  background: #fff;
+}
+
+@media (max-width: 520px) {
+  .thumbnail { width: 72px; height: 54px; }
 }

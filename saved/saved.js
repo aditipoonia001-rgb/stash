@@ -1,10 +1,16 @@
 const savedList = document.getElementById("saved-list");
 const itemCount = document.getElementById("item-count");
+const deleteFolderButton = document.getElementById("delete-folder-button");
+const message = document.getElementById("message");
+const undoBar = document.getElementById("undo-bar");
+const undoText = document.getElementById("undo-text");
+const undoButton = document.getElementById("undo-button");
 
 // popup.js opens this page as saved.html?folder=<folder name>.
 const folder = new URLSearchParams(location.search).get("folder");
 
 async function render() {
+  if (deleteFolderButton.hidden) return; // The folder was deleted.
   const { savedItems } = await chrome.storage.local.get({ savedItems: [] });
   // "done" is only set once the file has finished downloading.
   const items = savedItems.filter((item) => item.folder === folder && item.done);
@@ -124,6 +130,13 @@ function createSavedItem(item) {
     buttons.append(createButton("Open in Drive", () => chrome.tabs.create({ url: item.driveLink })));
   }
 
+  const deleteButton = createButton("", () => deleteItem(item));
+  deleteButton.className = "quiet";
+  deleteButton.title = "Delete";
+  deleteButton.setAttribute("aria-label", `Delete ${item.title || item.fileName}`);
+  deleteButton.append(createIcon("trash"));
+  row.append(deleteButton); // Last in the row, so it sits in the right corner.
+
   if (buttons.children.length > 0) content.append(buttons);
   return row;
 }
@@ -173,6 +186,63 @@ function showEditor(element, { field, label, value, maxLength, getMessage }) {
   field.focus();
   if (field.tagName === "INPUT") field.select();
 }
+
+async function deleteItem(item) {
+  const name = item.title || item.fileName;
+  const note = item.type === "page" ? "" : "\n\nThe file itself won't be deleted.";
+  if (!confirm(`Delete "${name}" from Stash?${note}`)) return;
+
+  const response = await chrome.runtime.sendMessage({ action: "delete-item", itemId: item.id });
+  message.textContent = response.ok ? "" : "Couldn't delete that. Try again.";
+  if (response.ok) showUndo(`Deleted "${name}"`, response.deleted);
+}
+
+// ---------- Undo ----------
+
+const UNDO_SECONDS = 8;
+let undoTimer;
+let undoItems = [];
+
+// Deleting something else replaces this, so only the last delete can be undone.
+function showUndo(text, items) {
+  undoItems = items;
+  undoText.textContent = text;
+  undoBar.hidden = false;
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(() => (undoBar.hidden = true), UNDO_SECONDS * 1000);
+}
+
+undoButton.addEventListener("click", async () => {
+  const response = await chrome.runtime.sendMessage({ action: "restore-items", folder, items: undoItems });
+  if (!response.ok) {
+    message.textContent = "Couldn't undo that. Try again.";
+    return;
+  }
+
+  message.textContent = "";
+  undoBar.hidden = true;
+  savedList.hidden = false;
+  deleteFolderButton.hidden = false;
+  render();
+});
+
+deleteFolderButton.addEventListener("click", async () => {
+  const question = `Delete "${folder}" and its list of saved items from Stash?`;
+  if (!confirm(`${question}\n\nThe files themselves won't be deleted, but comments and page links will be. Export notes first if you want to keep them.`)) return;
+
+  const response = await chrome.runtime.sendMessage({ action: "delete-folder", folder });
+  if (!response.ok) {
+    message.textContent = "Couldn't delete the folder. Try again.";
+  } else if (response.isActive) {
+    message.textContent = "Stash is saving to this folder. Press Stop first.";
+  } else {
+    message.textContent = "";
+    savedList.hidden = true;
+    deleteFolderButton.hidden = true;
+    itemCount.textContent = "Deleted from Stash.";
+    showUndo(`Deleted "${folder}"`, response.deleted);
+  }
+});
 
 // Redraw when something is saved or a comment changes.
 chrome.storage.onChanged.addListener((changes, areaName) => {

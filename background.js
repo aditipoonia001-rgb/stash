@@ -74,7 +74,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   try {
     const isText = info.menuItemId.startsWith("save-text");
     const downloadId = isText
-      ? await saveText(info.selectionText, info.pageUrl)
+      ? await saveText(await getSelectedText(info, tab), info.pageUrl)
       : await saveImage(info.srcUrl, info.pageUrl);
 
     if (info.menuItemId.endsWith("-comment")) await askForComment(tab.id, { downloadId });
@@ -213,6 +213,40 @@ async function renameItem(itemId, title) {
   if (item?.driveFileId) queueDriveRename(item);
 }
 
+// Deleting only changes Stash's list. The files on this computer and in Drive
+// stay. Each function returns what it removed, so the page can offer Undo.
+async function removeItems(shouldRemove) {
+  let deleted = [];
+  await updateSavedItems((items) => {
+    deleted = items.filter(shouldRemove);
+    return items.filter((item) => !shouldRemove(item));
+  });
+  return { deleted };
+}
+
+function deleteItem(itemId) {
+  return removeItems((item) => item.id === itemId);
+}
+
+async function deleteFolder(folder) {
+  if (folder === (await getActiveFolder())) return { isActive: true }; // Press Stop first.
+
+  const { folders } = await chrome.storage.local.get({ folders: [] });
+  await chrome.storage.local.set({ folders: folders.filter((name) => name !== folder) });
+  return removeItems((item) => item.folder === folder);
+}
+
+// Undo: puts deleted items back, and their folder if that was deleted too.
+async function restoreItems(folder, deleted) {
+  const { folders } = await chrome.storage.local.get({ folders: [] });
+  if (!folders.includes(folder)) await chrome.storage.local.set({ folders: [...folders, folder] });
+
+  await updateSavedItems((items) => {
+    const currentIds = items.map((item) => item.id);
+    return [...items, ...deleted.filter((item) => !currentIds.includes(item.id))];
+  });
+}
+
 // A saved page is only a record with a link. No file is downloaded.
 async function savePage({ folder, title, url, tabId, windowId }) {
   const thumbnail = await getPageThumbnail(windowId);
@@ -296,6 +330,12 @@ function handleMessage(message) {
       return setComment(message.itemId, message.comment);
     case "rename-item":
       return renameItem(message.itemId, message.title);
+    case "delete-item":
+      return deleteItem(message.itemId);
+    case "delete-folder":
+      return deleteFolder(message.folder);
+    case "restore-items":
+      return restoreItems(message.folder, message.items);
     case "save-page":
       return savePage(message);
     case "export-notes":
@@ -347,6 +387,20 @@ function buildTextFile({ text, sourceUrl, comment }) {
 
 function buildTextBlob(item) {
   return new Blob([buildTextFile(item)], { type: "text/plain" });
+}
+
+// The right-click menu gives us the text without its line breaks, so we ask the
+// page for the selection instead. Some pages don't allow that, so we fall back.
+async function getSelectedText(info, tab) {
+  try {
+    const [{ result }] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id, frameIds: [info.frameId] },
+      func: () => getSelection().toString(),
+    });
+    return result || info.selectionText;
+  } catch {
+    return info.selectionText;
+  }
 }
 
 async function saveText(text, pageUrl) {
