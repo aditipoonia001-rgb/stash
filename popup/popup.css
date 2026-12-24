@@ -28,7 +28,7 @@ h1 {
 }
 
 #drive-button:hover {
-  background: rgb(255 255 255 / 60%);
+  background: var(--hover);
 }
 
 .card {
@@ -52,9 +52,9 @@ select,
 input,
 #new-folder-button {
   height: 40px;
-  border: 1px solid #fff;
+  border: 1px solid var(--field-edge);
   border-radius: 12px;
-  background-color: rgb(255 255 255 / 66%);
+  background-color: var(--field);
   box-shadow: inset 0 1px 3px rgb(40 50 90 / 20%);
 }
 
@@ -73,6 +73,11 @@ select {
   background-repeat: no-repeat;
   background-position: right 8px center;
   background-size: 20px;
+}
+
+/* A picture can't use our color names, so the arrow needs its own dark version. */
+@media (prefers-color-scheme: dark) {
+  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f1f3f9' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E"); }
 }
 
 #new-folder-button {
@@ -146,26 +151,49 @@ select {
 }
 
 .tile:hover:not(:disabled) {
-  background: rgb(255 255 255 / 85%);
+  background: var(--hover);
 }
 
 .tile:disabled > * {
   opacity: 0.42;
 }
 
-footer {
+.screenshots {
   display: flex;
-  justify-content: space-between;
-  margin: 14px 4px 0;
-  font-size: 11.5px;
-  color: #252a35;
+  align-items: center;
+  gap: 2px;
+  margin-top: 8px;
+  padding: 6px 8px 6px 10px;
+  border-radius: 16px;
+}
+
+.screenshots button {
+  flex: auto;
+  padding: 7px 2px;
+  border: none;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  background: none;
+}
+
+.screenshots button:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.screenshots button:disabled,
+.screenshots:has(button:disabled) .icon {
+  opacity: 0.42;
 }
 
 kbd {
+  margin-left: 2px;
+  font-size: 10.5px;
   padding: 1px 5px;
   border-radius: 5px;
-  font: inherit;
-  background: rgb(255 255 255 / 61%);
+  font-family: inherit;
+  background: var(--field);
 }
 
 /* ---------- While ON: popup.js adds "active" to <body> ---------- */
@@ -173,6 +201,11 @@ kbd {
 .active .aura i {
   opacity: 0.62;
   animation: drift 9s ease-in-out infinite alternate;
+}
+
+/* Softer in dark mode, so white text stays easy to read. */
+@media (prefers-color-scheme: dark) {
+  .active .aura i { opacity: 0.46; }
 }
 
 .active .aura i:nth-child(even) {

@@ -1,10 +1,65 @@
 /* The liquid glass look, shared by the popup, saved items and Drive pages. */
 
 :root {
+  --bg: #eef1f7;
+  --solid: #ffffff;
   --ink: #12141b;
   --muted: #454c5a;
   --error: #a3123a;
-  color-scheme: light;
+  --focus: #4b3fd0;
+  --glass-top: rgb(255 255 255 / 77%);
+  --glass-middle: rgb(255 255 255 / 45%);
+  --glass-bottom: rgb(255 255 255 / 60%);
+  --glass-edge: rgb(255 255 255 / 85%);
+  --glass-shine: #fff;
+  --glass-glow: rgb(255 255 255 / 25%);
+  --field: rgb(255 255 255 / 70%);
+  --field-edge: #fff;
+  --hover: rgb(255 255 255 / 80%);
+  --line: rgb(18 20 27 / 12%);
+  --pill-top: rgb(255 255 255 / 92%);
+  --pill-bottom: rgb(255 255 255 / 62%);
+  --pill-hover: #fff;
+  --main-ink: #fff;
+  --main-top: #323644;
+  --main-bottom: #12141b;
+  --main-hover: #383c4a;
+  --comment-ink: #372f8f;
+  --comment-bg: rgb(109 98 255 / 11%);
+  --comment-hover: rgb(109 98 255 / 18%);
+  color-scheme: light dark; /* Makes scrollbars and menus match too. */
+}
+
+/* Same names, darker values. Everything below uses the names, so it all changes. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1119;
+    --solid: #1c1f2b;
+    --ink: #f1f3f9;
+    --muted: #b0b8c9;
+    --error: #ff94ad;
+    --focus: #a99bff;
+    --glass-top: rgb(255 255 255 / 15%);
+    --glass-middle: rgb(255 255 255 / 7%);
+    --glass-bottom: rgb(255 255 255 / 10%);
+    --glass-edge: rgb(255 255 255 / 18%);
+    --glass-shine: rgb(255 255 255 / 28%);
+    --glass-glow: rgb(255 255 255 / 3%);
+    --field: rgb(255 255 255 / 9%);
+    --field-edge: rgb(255 255 255 / 16%);
+    --hover: rgb(255 255 255 / 16%);
+    --line: rgb(255 255 255 / 14%);
+    --pill-top: rgb(255 255 255 / 22%);
+    --pill-bottom: rgb(255 255 255 / 13%);
+    --pill-hover: rgb(255 255 255 / 28%);
+    --main-ink: #12141b;
+    --main-top: #ffffff;
+    --main-bottom: #dfe3f0;
+    --main-hover: #ffffff;
+    --comment-ink: #d6d0ff;
+    --comment-bg: rgb(139 123 255 / 24%);
+    --comment-hover: rgb(139 123 255 / 34%);
+  }
 }
 
 * {
@@ -20,7 +75,7 @@ body {
   margin: 0;
   font: 14px/1.4 system-ui, sans-serif;
   color: var(--ink);
-  background: #eef1f7;
+  background: var(--bg);
 }
 
 /* Four blurred circles of color. The glass panels sit on top and blur them more. */
@@ -48,12 +103,12 @@ body {
 
 /* Glass = see-through white + blur of what's behind + bright top edge + soft shadow. */
 .glass {
-  border: 1px solid rgb(255 255 255 / 85%);
-  background: linear-gradient(140deg, rgb(255 255 255 / 77%), rgb(255 255 255 / 45%) 55%, rgb(255 255 255 / 60%));
+  border: 1px solid var(--glass-edge);
+  background: linear-gradient(140deg, var(--glass-top), var(--glass-middle) 55%, var(--glass-bottom));
   backdrop-filter: blur(16px) saturate(170%);
   box-shadow:
-    inset 0 1.5px 1px #fff,
-    inset 0 -10px 18px rgb(255 255 255 / 25%),
+    inset 0 1.5px 1px var(--glass-shine),
+    inset 0 -10px 18px var(--glass-glow),
     0 6px 18px rgb(40 50 90 / 12%);
 }
 
@@ -86,8 +141,12 @@ select:disabled {
 }
 
 :focus-visible {
-  outline: 2px solid #4b3fd0;
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+
+::placeholder {
+  color: var(--muted);
 }
 
 .pill {
@@ -95,22 +154,22 @@ select:disabled {
   border: none;
   border-radius: 99px;
   font-weight: 600;
-  background: linear-gradient(rgb(255 255 255 / 92%), rgb(255 255 255 / 62%));
-  box-shadow: inset 0 1px 1px #fff, 0 3px 10px rgb(40 50 90 / 16%);
+  background: linear-gradient(var(--pill-top), var(--pill-bottom));
+  box-shadow: inset 0 1px 1px var(--glass-shine), 0 3px 10px rgb(40 50 90 / 16%);
 }
 
 .pill:hover:not(:disabled) {
-  background: #fff;
+  background: var(--pill-hover);
 }
 
-.pill.dark {
-  color: #fff;
-  background: linear-gradient(#323644, var(--ink));
+.pill.main {
+  color: var(--main-ink);
+  background: linear-gradient(var(--main-top), var(--main-bottom));
   box-shadow: inset 0 1px 1px rgb(255 255 255 / 44%), 0 5px 14px rgb(18 20 27 / 25%);
 }
 
-.pill.dark:hover:not(:disabled) {
-  background: linear-gradient(#434859, #20232d);
+.pill.main:hover:not(:disabled) {
+  background: var(--main-hover);
 }
 
 .pill:disabled {
@@ -127,7 +186,7 @@ select:disabled {
 
 /* Some people turn these effects off in their system settings. */
 @media (prefers-reduced-transparency: reduce) {
-  .glass { background: #fff; backdrop-filter: none; }
+  .glass { background: var(--solid); backdrop-filter: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

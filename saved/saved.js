@@ -247,7 +247,7 @@ function showEditor(element, { field, label, value, maxLength, getMessage }) {
     if (event.key === "Escape") close();
   });
 
-  form.append(field, createElement("button", "pill dark", "Save"), createButton("Cancel", close), error);
+  form.append(field, createElement("button", "pill main", "Save"), createButton("Cancel", close), error);
   element.replaceWith(form);
   field.focus();
   if (field.tagName === "INPUT") field.select();

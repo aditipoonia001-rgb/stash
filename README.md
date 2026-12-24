@@ -5,7 +5,7 @@ Pick a folder and press Start. Until you press Stop or close Chrome, what you sa
 
 ## Features
 - Save selected text or an image from the right-click menu
-- Save a screenshot of the visible page with a keyboard shortcut
+- Drag over part of a page to save it as a screenshot, from the popup, the right-click menu or a keyboard shortcut
 - Send normal downloads to the project folder automatically
 - Save a link to the current page
 - Add a comment to anything you save
@@ -25,6 +25,8 @@ Pick a folder and press Start. Until you press Stop or close Chrome, what you sa
 |---|---|---|
 | Save screenshot | Option+Shift+S | Alt+Shift+S |
 | Save screenshot with comment | Option+Shift+C | Alt+Shift+C |
+
+Drag to select an area, press Enter for the whole visible page, or Esc to cancel. On pages where Chrome blocks the selection screen, a picture of the page opens in a temporary tab to select from.
 
 If a shortcut does nothing while Stash is ON, set it at `chrome://extensions/shortcuts`.
 

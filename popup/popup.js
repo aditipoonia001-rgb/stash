@@ -9,6 +9,8 @@ const newFolderInput = document.getElementById("new-folder-name");
 const message = document.getElementById("message");
 const toggleButton = document.getElementById("toggle-button");
 const savePageButton = document.getElementById("save-page-button");
+const screenshotButton = document.getElementById("screenshot-button");
+const screenshotCommentButton = document.getElementById("screenshot-comment-button");
 const exportButton = document.getElementById("export-button");
 const viewButton = document.getElementById("view-button");
 const driveButton = document.getElementById("drive-button");
@@ -78,7 +80,7 @@ async function render(folderToSelect) {
   }
 
   toggleButton.textContent = isActive ? "Stop" : "Start saving";
-  toggleButton.classList.toggle("dark", !isActive);
+  toggleButton.classList.toggle("main", !isActive);
 
   // You can't press Start without a folder, so ask for one straight away.
   folderSelect.disabled = folders.length === 0;
@@ -90,6 +92,8 @@ async function render(folderToSelect) {
   openDriveButton.disabled = driveOn && folders.length === 0;
 
   savePageButton.disabled = !isActive;
+  screenshotButton.disabled = !isActive;
+  screenshotCommentButton.disabled = !isActive;
   exportButton.disabled = folders.length === 0;
   viewButton.disabled = folders.length === 0;
 }
@@ -177,6 +181,18 @@ savePageButton.addEventListener("click", async () => {
   if (response.ok) window.close();
   else message.textContent = "Something went wrong. Check View saved items.";
 });
+
+async function startScreenshot(withComment) {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const response = await chrome.runtime.sendMessage({ action: "start-screenshot", tabId: tab.id, withComment });
+
+  // Close the popup so you can drag on the page.
+  if (response.ok) window.close();
+  else message.textContent = "Couldn't take a screenshot of this page.";
+}
+
+screenshotButton.addEventListener("click", () => startScreenshot(false));
+screenshotCommentButton.addEventListener("click", () => startScreenshot(true));
 
 exportButton.addEventListener("click", async () => {
   const response = await chrome.runtime.sendMessage({

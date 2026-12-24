@@ -19,7 +19,7 @@ async function render() {
   ({ driveEnabled } = await chrome.storage.local.get({ driveEnabled: false }));
   statusText.textContent = driveEnabled ? "On" : "Off";
   toggleButton.textContent = driveEnabled ? "Turn off" : "Turn on and sign in";
-  toggleButton.classList.toggle("dark", !driveEnabled);
+  toggleButton.classList.toggle("main", !driveEnabled);
   toggleButton.disabled = !isSetUp;
   if (!isSetUp) message.textContent = "Add your Google client ID to manifest.json first. The steps are in README.md.";
 }

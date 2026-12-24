@@ -1,9 +1,13 @@
 // Stash is ON when "activeFolder" exists in storage.session, and OFF when it doesn't.
 
-importScripts("drive/drive.js", "saved/thumbnail.js"); // Adds queueUpload() and makeThumbnail().
+// Adds queueUpload(), makeThumbnail() and cropImage().
+importScripts("drive/drive.js", "saved/thumbnail.js", "screenshot/crop-image.js");
 
 const BADGE_GREEN = "#1e8e3e";
 const BADGE_RED = "#c5221f";
+const BADGE_GRAY = "#5f6368";
+
+const ANYWHERE = ["page", "frame", "selection", "link", "image", "video"];
 
 // Right-click menu items. "contexts" says what you must right-click to see each one.
 const MENU_ITEMS = [
@@ -11,6 +15,8 @@ const MENU_ITEMS = [
   { id: "save-text-comment", title: "Save text with comment", contexts: ["selection"] },
   { id: "save-image", title: "Save image", contexts: ["image"] },
   { id: "save-image-comment", title: "Save image with comment", contexts: ["image"] },
+  { id: "screenshot", title: "Take a screenshot", contexts: ANYWHERE },
+  { id: "screenshot-comment", title: "Take a screenshot with comment", contexts: ANYWHERE },
 ];
 
 const TEXT_URL_START = "data:text/plain;charset=utf-8,";
@@ -36,11 +42,15 @@ function updateBadge(activeFolder) {
   chrome.action.setBadgeBackgroundColor({ color: BADGE_GREEN });
 }
 
-// Shows a red "!" for 2 seconds, then goes back to the normal badge.
-function showErrorBadge() {
-  chrome.action.setBadgeText({ text: "!" });
-  chrome.action.setBadgeBackgroundColor({ color: BADGE_RED });
+// Shows a message on the badge for 2 seconds, then goes back to normal.
+function flashBadge(text, color) {
+  chrome.action.setBadgeText({ text });
+  chrome.action.setBadgeBackgroundColor({ color });
   setTimeout(async () => updateBadge(await getActiveFolder()), 2000);
+}
+
+function showErrorBadge() {
+  flashBadge("!", BADGE_RED);
 }
 
 // ---------- Right-click menu ----------
@@ -71,6 +81,11 @@ chrome.runtime.onStartup.addListener(async () => {
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (!(await getActiveFolder())) return;
 
+  if (info.menuItemId.startsWith("screenshot")) {
+    await startScreenshot(tab, info.menuItemId.endsWith("-comment"));
+    return;
+  }
+
   try {
     const isText = info.menuItemId.startsWith("save-text");
     const downloadId = isText
@@ -89,18 +104,75 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 // Pressing a shortcut also gives us "activeTab": temporary permission to
 // capture the tab you're on, instead of permanent access to every website.
 // The command names match manifest.json.
-chrome.commands.onCommand.addListener(async (command, tab) => {
+chrome.commands.onCommand.addListener((command, tab) => {
+  startScreenshot(tab, command === "save-screenshot-comment");
+});
+
+// ---------- Screenshots ----------
+
+// The shortcuts, the right-click menu and the popup all start here.
+async function startScreenshot(tab, withComment) {
+  if (!(await getActiveFolder())) {
+    flashBadge("OFF", BADGE_GRAY); // Otherwise the shortcut would seem broken.
+    return;
+  }
+
+  try {
+    const target = { tabId: tab.id };
+    await chrome.scripting.executeScript({ target, files: ["screenshot/select-area.js"] });
+    await chrome.scripting.executeScript({
+      target,
+      func: (withComment) => selectArea(withComment),
+      args: [withComment],
+    });
+  } catch {
+    // Chrome doesn't let us add the selection screen to some pages, like Stash's
+    // own pages or chrome:// pages. Select from a picture of the page instead.
+    await openPicker(tab, withComment);
+  }
+}
+
+// Takes the picture first, then opens it in a temporary tab to select from.
+async function openPicker(tab, withComment) {
+  try {
+    const imageUrl = await captureTab(tab.windowId);
+    await chrome.storage.session.set({ pendingScreenshot: { imageUrl, pageUrl: tab.url, withComment } });
+    await chrome.tabs.create({
+      url: chrome.runtime.getURL("screenshot/picker.html"),
+      windowId: tab.windowId,
+      index: tab.index + 1,
+      openerTabId: tab.id, // Closing the picker brings you back to this tab.
+    });
+  } catch (error) {
+    console.error("Stash couldn't take the screenshot:", error);
+    showErrorBadge();
+  }
+}
+
+// picker.js sends a message that ends up here once you've chosen an area.
+async function savePickedArea(area) {
+  const { pendingScreenshot } = await chrome.storage.session.get("pendingScreenshot");
+  if (!pendingScreenshot || !(await getActiveFolder())) throw new Error("There's no screenshot to save");
+
+  const { imageUrl, pageUrl, withComment } = pendingScreenshot;
+  const downloadId = await savePicture(imageUrl, pageUrl, area);
+  await chrome.storage.session.remove("pendingScreenshot");
+  return { commentItem: withComment ? await getCommentItem({ downloadId }) : null };
+}
+
+// select-area.js sends a message that ends up here once you've chosen an area.
+async function takeScreenshot(tab, area, withComment) {
   if (!(await getActiveFolder())) return;
 
   try {
     // The capture happens first, so the comment box isn't in the picture.
-    const downloadId = await saveScreenshot(tab.windowId, tab.url);
-    if (command === "save-screenshot-comment") await askForComment(tab.id, { downloadId });
+    const downloadId = await saveScreenshot(tab.windowId, tab.url, area);
+    if (withComment) await askForComment(tab.id, { downloadId });
   } catch (error) {
     console.error("Stash couldn't save the screenshot:", error);
     showErrorBadge();
   }
-});
+}
 
 // ---------- Saved items list ----------
 
@@ -181,8 +253,8 @@ chrome.downloads.onChanged.addListener(async (delta) => {
 // for: { downloadId } or { id }. The item is already saved by now, so
 // cancelling loses nothing.
 async function askForComment(tabId, match) {
-  const item = await findItem(match);
-  if (!item) return;
+  const commentItem = await getCommentItem(match);
+  if (!commentItem) return;
 
   // First load the file into the page, then call the function it defines.
   const target = { tabId };
@@ -190,8 +262,15 @@ async function askForComment(tabId, match) {
   await chrome.scripting.executeScript({
     target,
     func: (item) => showCommentBox(item),
-    args: [{ id: item.id, name: item.title || item.fileName || `New ${item.type}`, comment: item.comment || "" }],
+    args: [commentItem],
   });
+}
+
+// The details the comment box needs about an item.
+async function getCommentItem(match) {
+  const item = await findItem(match);
+  if (!item) return null;
+  return { id: item.id, name: item.title || item.fileName || `New ${item.type}`, comment: item.comment || "" };
 }
 
 async function setComment(itemId, comment) {
@@ -360,7 +439,7 @@ async function exportNotes(folder) {
 
 // The popup and comment box send their changes here instead of editing the
 // list themselves, so every change goes through the updateSavedItems queue.
-function handleMessage(message) {
+function handleMessage(message, sender) {
   switch (message.action) {
     case "set-comment":
       return setComment(message.itemId, message.comment);
@@ -374,6 +453,12 @@ function handleMessage(message) {
       return deleteFolder(message.folder);
     case "restore-items":
       return restoreItems(message.folder, message.items);
+    case "start-screenshot":
+      return chrome.tabs.get(message.tabId).then((tab) => startScreenshot(tab, message.withComment));
+    case "save-screenshot":
+      return takeScreenshot(sender.tab, message.area, message.withComment);
+    case "save-picked-area":
+      return savePickedArea(message.area);
     case "save-page":
       return savePage(message);
     case "export-notes":
@@ -388,7 +473,7 @@ function handleMessage(message) {
 }
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  handleMessage(message)
+  handleMessage(message, sender)
     .then((result) => sendResponse({ ok: true, ...result }))
     .catch((error) => {
       console.error("Stash couldn't finish that:", error);
@@ -474,12 +559,24 @@ async function addImageThumbnail(downloadId, imageCopy, imageUrl) {
   }
 }
 
-async function saveScreenshot(windowId, pageUrl) {
-  // Captures only the part of the page you can see, not the whole page.
-  const imageUrl = await chrome.tabs.captureVisibleTab(windowId, { format: "png" });
-  const downloadId = await startDownload(imageUrl.replace(PNG_URL_START, SCREENSHOT_URL_START), pageUrl);
+// Chrome captures everything you can see on the page.
+function captureTab(windowId) {
+  return chrome.tabs.captureVisibleTab(windowId, { format: "png" });
+}
 
-  const imageBlob = await (await fetch(imageUrl)).blob();
+async function saveScreenshot(windowId, pageUrl, area) {
+  return savePicture(await captureTab(windowId), pageUrl, area);
+}
+
+// If you chose an area, this cuts it out of the picture before saving.
+async function savePicture(imageUrl, pageUrl, area) {
+  let imageBlob = await (await fetch(imageUrl)).blob();
+  if (area) {
+    imageBlob = await cropImage(imageBlob, area);
+    imageUrl = await blobToDataUrl(imageBlob);
+  }
+
+  const downloadId = await startDownload(imageUrl.replace(PNG_URL_START, SCREENSHOT_URL_START), pageUrl);
   addImageThumbnail(downloadId, imageBlob, imageUrl);
   queueUpload({ downloadId }, () => imageBlob);
   return downloadId;

@@ -33,6 +33,20 @@ function showCommentBox({ id, name, comment }) {
       @keyframes appear { from { opacity: 0; transform: translateY(-8px); } }
       @media (prefers-reduced-motion: reduce) { form { animation: none; } }
       @media (prefers-reduced-transparency: reduce) { form { background: #fff; backdrop-filter: none; } }
+      @media (prefers-color-scheme: dark) {
+        form {
+          border-color: rgb(255 255 255 / 20%);
+          color: #f1f3f9;
+          background: linear-gradient(140deg, rgb(34 37 52 / 86%), rgb(20 22 33 / 80%));
+          box-shadow: inset 0 1.5px 1px rgb(255 255 255 / 25%), 0 14px 36px rgb(0 0 0 / 50%);
+        }
+        form #name { color: #b0b8c9; }
+        form #message { color: #ff94ad; }
+        form textarea { border-color: rgb(255 255 255 / 18%); background: rgb(255 255 255 / 10%); }
+        form button { background: rgb(255 255 255 / 20%); }
+        form #save { color: #12141b; background: #fff; }
+        form :focus-visible { outline-color: #a99bff; }
+      }
       header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
       header div { min-width: 0; }
       svg { flex: none; width: 40px; height: 40px; }
