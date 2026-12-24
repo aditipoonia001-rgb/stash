@@ -2,6 +2,14 @@ const savedList = document.getElementById("saved-list");
 const itemCount = document.getElementById("item-count");
 const deleteFolderButton = document.getElementById("delete-folder-button");
 const message = document.getElementById("message");
+const deleteDialog = document.getElementById("delete-dialog");
+const deleteTitle = document.getElementById("delete-title");
+const deleteNote = document.getElementById("delete-note");
+const deleteFileOption = document.getElementById("delete-file-option");
+const deleteFileCheckbox = document.getElementById("delete-file-checkbox");
+const searchBar = document.getElementById("search-bar");
+const searchInput = document.getElementById("search");
+const noMatches = document.getElementById("no-matches");
 const undoBar = document.getElementById("undo-bar");
 const undoText = document.getElementById("undo-text");
 const undoButton = document.getElementById("undo-button");
@@ -16,14 +24,47 @@ async function render() {
   const items = savedItems.filter((item) => item.folder === folder && item.done);
   items.sort((a, b) => b.savedAt - a.savedAt); // Newest first.
 
-  itemCount.textContent = items.length === 1 ? "1 item saved" : `${items.length} items saved`;
+  searchBar.hidden = items.length === 0;
 
   if (items.length === 0) {
+    itemCount.textContent = "0 items saved";
+    noMatches.hidden = true;
+    savedList.hidden = false;
     savedList.replaceChildren(createElement("li", "details", "Nothing saved here yet."));
     return;
   }
   savedList.replaceChildren(...items.map(createSavedItem));
+  applySearch();
 }
+
+// ---------- Search ----------
+
+// Everything about an item that you can search for, in lower case.
+function getSearchText({ title, fileName, comment, text, sourceUrl, type }) {
+  return [title, fileName, comment, text, sourceUrl, type].filter(Boolean).join(" ").toLowerCase();
+}
+
+// Hides the rows that don't match. Hiding is better than redrawing the list,
+// because it keeps a name or comment you're still typing.
+function applySearch() {
+  const words = searchInput.value.toLowerCase().split(/\s+/).filter(Boolean);
+  const rows = [...savedList.children];
+
+  for (const row of rows) {
+    const matches = words.every((word) => row.dataset.search.includes(word));
+    row.hidden = !matches && !row.querySelector(".edit-form");
+  }
+
+  const shown = rows.filter((row) => !row.hidden).length;
+  savedList.hidden = shown === 0;
+  noMatches.hidden = shown > 0;
+  if (words.length > 0) itemCount.textContent = `${shown} of ${rows.length} items`;
+  else itemCount.textContent = rows.length === 1 ? "1 item saved" : `${rows.length} items saved`;
+}
+
+searchInput.addEventListener("input", applySearch);
+
+// ---------- Showing items ----------
 
 // textContent shows text exactly as it is. innerHTML would be unsafe here,
 // because file names come from websites and could contain HTML.
@@ -54,8 +95,10 @@ function createIcon(name) {
 
 // The preview on the right. What it shows depends on what we know about the item.
 function createThumbnail(item) {
-  const box = createElement("div", "thumbnail", "");
-  box.setAttribute("aria-hidden", "true"); // The name and type are already in the row.
+  const box = createButton("", () => openItem(item));
+  box.className = "thumbnail";
+  box.title = item.type === "page" ? "Open page" : "Open file";
+  box.setAttribute("aria-label", `Open ${item.title || item.fileName}`);
 
   if (item.thumbnail) {
     const image = document.createElement("img");
@@ -72,6 +115,28 @@ function createThumbnail(item) {
   return box;
 }
 
+async function openItem(item) {
+  message.textContent = "";
+  if (item.type === "page") {
+    chrome.tabs.create({ url: item.sourceUrl });
+    return;
+  }
+
+  const { downloadId } = await chrome.runtime.sendMessage({ action: "get-file-id", itemId: item.id });
+  if (downloadId !== undefined) {
+    try {
+      await chrome.downloads.open(downloadId); // Opens in your usual app for that file.
+    } catch (error) {
+      console.warn("Stash couldn't open the file, so it's showing it in its folder:", error);
+      chrome.downloads.show(downloadId);
+    }
+  } else if (item.driveLink) {
+    chrome.tabs.create({ url: item.driveLink });
+  } else {
+    message.textContent = `Couldn't find "${item.fileName}". It may have been moved, renamed or deleted, or cleared from Chrome's download history.`;
+  }
+}
+
 // Shows the file's ending, like "PDF", or an icon if it doesn't have a short one.
 function createThumbnailLabel(item) {
   const ending = item.type === "page" ? null : item.fileName.match(/\.([a-z0-9]{1,5})$/i);
@@ -80,6 +145,7 @@ function createThumbnailLabel(item) {
 
 function createSavedItem(item) {
   const row = document.createElement("li");
+  row.dataset.search = getSearchText(item);
   const content = document.createElement("div");
   const buttons = createElement("div", "buttons", "");
   // Each type has an icon with the same name in icons/ui.svg.
@@ -187,14 +253,45 @@ function showEditor(element, { field, label, value, maxLength, getMessage }) {
   if (field.tagName === "INPUT") field.select();
 }
 
+// Opens the delete box and waits for an answer.
+function askToDelete({ title, note, hasFile }) {
+  deleteTitle.textContent = title;
+  deleteNote.textContent = note;
+  deleteFileOption.hidden = !hasFile;
+  deleteFileCheckbox.checked = false; // Always starts off, so it's a choice each time.
+  deleteDialog.returnValue = "cancel"; // What we get if you press Esc.
+  deleteDialog.showModal();
+
+  return new Promise((resolve) => {
+    const onClose = () =>
+      resolve({
+        confirmed: deleteDialog.returnValue === "delete",
+        alsoDeleteFile: deleteFileCheckbox.checked,
+      });
+    deleteDialog.addEventListener("close", onClose, { once: true });
+  });
+}
+
 async function deleteItem(item) {
   const name = item.title || item.fileName;
-  const note = item.type === "page" ? "" : "\n\nThe file itself won't be deleted.";
-  if (!confirm(`Delete "${name}" from Stash?${note}`)) return;
+  const { confirmed, alsoDeleteFile } = await askToDelete({
+    title: `Delete "${name}"?`,
+    note: "This removes it from Stash, along with its comment.",
+    hasFile: item.type !== "page",
+  });
+  if (!confirmed) return;
 
-  const response = await chrome.runtime.sendMessage({ action: "delete-item", itemId: item.id });
-  message.textContent = response.ok ? "" : "Couldn't delete that. Try again.";
-  if (response.ok) showUndo(`Deleted "${name}"`, response.deleted);
+  const response = await chrome.runtime.sendMessage({ action: "delete-item", itemId: item.id, alsoDeleteFile });
+  if (!response.ok) {
+    message.textContent = "Couldn't delete that. Try again.";
+  } else if (response.fileFailed) {
+    message.textContent = `Couldn't delete the file "${item.fileName}", so nothing was removed. It may have been moved, renamed or already deleted. You can still delete the item without ticking the box.`;
+  } else {
+    message.textContent = "";
+    // A deleted file can't come back, so there's nothing useful to undo.
+    if (alsoDeleteFile) showUndo(`Deleted "${name}" and its file`, []);
+    else showUndo(`Deleted "${name}"`, response.deleted);
+  }
 }
 
 // ---------- Undo ----------
@@ -204,9 +301,10 @@ let undoTimer;
 let undoItems = [];
 
 // Deleting something else replaces this, so only the last delete can be undone.
-function showUndo(text, items) {
+function showUndo(text, items, canUndo = items.length > 0) {
   undoItems = items;
   undoText.textContent = text;
+  undoButton.hidden = !canUndo;
   undoBar.hidden = false;
   clearTimeout(undoTimer);
   undoTimer = setTimeout(() => (undoBar.hidden = true), UNDO_SECONDS * 1000);
@@ -227,8 +325,12 @@ undoButton.addEventListener("click", async () => {
 });
 
 deleteFolderButton.addEventListener("click", async () => {
-  const question = `Delete "${folder}" and its list of saved items from Stash?`;
-  if (!confirm(`${question}\n\nThe files themselves won't be deleted, but comments and page links will be. Export notes first if you want to keep them.`)) return;
+  const { confirmed } = await askToDelete({
+    title: `Delete the folder "${folder}"?`,
+    note: "This removes its list from Stash, including comments and page links. The files stay on this computer. Export notes first if you want to keep your comments.",
+    hasFile: false,
+  });
+  if (!confirmed) return;
 
   const response = await chrome.runtime.sendMessage({ action: "delete-folder", folder });
   if (!response.ok) {
@@ -238,9 +340,11 @@ deleteFolderButton.addEventListener("click", async () => {
   } else {
     message.textContent = "";
     savedList.hidden = true;
+    searchBar.hidden = true;
+    noMatches.hidden = true;
     deleteFolderButton.hidden = true;
     itemCount.textContent = "Deleted from Stash.";
-    showUndo(`Deleted "${folder}"`, response.deleted);
+    showUndo(`Deleted "${folder}"`, response.deleted, true);
   }
 });
 

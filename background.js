@@ -213,8 +213,9 @@ async function renameItem(itemId, title) {
   if (item?.driveFileId) queueDriveRename(item);
 }
 
-// Deleting only changes Stash's list. The files on this computer and in Drive
-// stay. Each function returns what it removed, so the page can offer Undo.
+// Deleting changes Stash's list. Copies in Drive always stay, and so do files on
+// this computer, unless you ticked the box to delete one.
+// Each function returns what it removed, so the page can offer Undo.
 async function removeItems(shouldRemove) {
   let deleted = [];
   await updateSavedItems((items) => {
@@ -224,8 +225,43 @@ async function removeItems(shouldRemove) {
   return { deleted };
 }
 
-function deleteItem(itemId) {
+async function deleteItem(itemId, alsoDeleteFile) {
+  if (alsoDeleteFile) {
+    try {
+      await deleteFileOnDisk(await findItem({ id: itemId }));
+    } catch (error) {
+      // Keep the item in the list, so you don't lose track of a file that's still there.
+      console.warn("Stash couldn't delete the file:", error);
+      return { fileFailed: true };
+    }
+  }
   return removeItems((item) => item.id === itemId);
+}
+
+async function deleteFileOnDisk(item) {
+  const download = await findFileOnDisk(item);
+  if (!download) throw new Error("The file isn't in Chrome's download history");
+  await chrome.downloads.removeFile(download.id);
+}
+
+// Extensions can only open or delete files in Chrome's download history. A text
+// file can be there more than once, because changing its comment saves it again.
+async function findFileOnDisk(item) {
+  const downloads = await findDownloads(item);
+  return downloads.find(({ exists, state }) => exists && state === "complete");
+}
+
+// saved.js opens the file itself, because Chrome only allows that after a click.
+async function getFileId(itemId) {
+  const download = await findFileOnDisk(await findItem({ id: itemId }));
+  return { downloadId: download?.id };
+}
+
+// Finds the downloads that were saved to this item's exact place.
+async function findDownloads(item) {
+  const downloads = await chrome.downloads.search({ query: [item.fileName] });
+  const path = `/Stash/${item.folder}/${item.fileName}`;
+  return downloads.filter(({ filename }) => filename.replaceAll("\\", "/").endsWith(path));
 }
 
 async function deleteFolder(folder) {
@@ -330,8 +366,10 @@ function handleMessage(message) {
       return setComment(message.itemId, message.comment);
     case "rename-item":
       return renameItem(message.itemId, message.title);
+    case "get-file-id":
+      return getFileId(message.itemId);
     case "delete-item":
-      return deleteItem(message.itemId);
+      return deleteItem(message.itemId, message.alsoDeleteFile);
     case "delete-folder":
       return deleteFolder(message.folder);
     case "restore-items":

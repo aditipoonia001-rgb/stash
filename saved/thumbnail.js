@@ -74,9 +74,7 @@ function getDriveCopy(item) {
 
 // Chrome's download history remembers the address each file came from.
 async function findImageUrl(item) {
-  const downloads = await chrome.downloads.search({ query: [item.fileName] });
-  const path = `/Stash/${item.folder}/${item.fileName}`;
-  const download = downloads.find(({ filename }) => filename.replaceAll("\\", "/").endsWith(path));
+  const [download] = await findDownloads(item); // Defined in background.js.
   if (!download) throw new Error("Not in Chrome's download history");
   return download.url;
 }

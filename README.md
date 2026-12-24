@@ -11,6 +11,7 @@ Pick a folder and press Start. Until you press Stop or close Chrome, what you sa
 - Add a comment to anything you save
 - See a folder's saved items and open their source pages
 - Optionally copy text, screenshots, images and `notes.md` to Google Drive, with a bookmark to each project's Drive folder
+- Search a folder's saved items, and click a thumbnail to open the file
 - Rename or delete saved items, and delete folders, with Undo
 - Export a folder's sources and comments to `notes.md`
 
@@ -33,6 +34,7 @@ If a shortcut does nothing while Stash is ON, set it at `chrome://extensions/sho
 | `storage` | Remember folders, saved items and comments |
 | `contextMenus` | Add the right-click options |
 | `downloads` | Save files into the project folder |
+| `downloads.open` | Open a file when you click its thumbnail |
 | `activeTab` | Capture or save the current page when you ask |
 | `scripting` | Show the comment box on the page |
 | `identity` | Sign in to Google, only if you turn on Drive |
@@ -52,7 +54,7 @@ Moving this folder or loading it on another computer can change Stash's ID, whic
 
 ## Known limits
 - Saved text may lose its line breaks on pages that don't let Stash read the selection.
-- Deleting an item or folder removes it from Stash, but not the files on your computer or in Drive.
+- Deleting an item can also delete its file, if you tick the box and the file is still in Chrome's download history. Deleting a folder leaves its files on your computer. Drive copies always stay.
 - Screenshots cover only the visible part of the page.
 - Some sites hide the page a download came from, so its source may be less exact.
 - Renaming an item changes its name in Stash, `notes.md` and Drive, but not the file on your computer.

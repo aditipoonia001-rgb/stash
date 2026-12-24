@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Stash",
-  "version": "0.16.0",
+  "version": "0.18.0",
   "description": "Pick a folder, press Start, and save what you find while browsing.",
   "icons": {
     "16": "icons/icon-16.png",
@@ -26,7 +26,7 @@
       "description": "Save a screenshot of the visible page with a comment"
     }
   },
-  "permissions": ["storage", "contextMenus", "downloads", "activeTab", "scripting", "identity"],
+  "permissions": ["storage", "contextMenus", "downloads", "downloads.open", "activeTab", "scripting", "identity"],
   "optional_permissions": ["bookmarks"],
   "optional_host_permissions": ["http://*/*", "https://*/*"],
   "oauth2": {

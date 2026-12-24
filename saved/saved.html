@@ -18,8 +18,29 @@
       </div>
       <button id="delete-folder-button" class="quiet" type="button">Delete folder</button>
     </header>
+    <label id="search-bar" class="glass">
+      <svg class="icon" aria-hidden="true"><use href="../icons/ui.svg#search"></use></svg>
+      <input id="search" type="search" aria-label="Search this folder" placeholder="Search names, comments, text and links" autocomplete="off">
+    </label>
     <p id="message" class="error" role="alert"></p>
+    <p id="no-matches" hidden>Nothing here matches your search.</p>
     <ul id="saved-list" class="glass"></ul>
+
+    <!-- method="dialog" closes the box and tells saved.js which button was pressed. -->
+    <dialog id="delete-dialog" aria-labelledby="delete-title">
+      <form method="dialog">
+        <h2 id="delete-title"></h2>
+        <p id="delete-note"></p>
+        <label id="delete-file-option">
+          <input id="delete-file-checkbox" type="checkbox">
+          <span>Also delete the file from this computer. This can't be undone.</span>
+        </label>
+        <div class="dialog-buttons">
+          <button class="pill" value="cancel" autofocus>Cancel</button>
+          <button class="pill danger" value="delete">Delete</button>
+        </div>
+      </form>
+    </dialog>
 
     <div id="undo-bar" role="status" hidden>
       <span id="undo-text"></span>
