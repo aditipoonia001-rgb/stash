@@ -103,14 +103,15 @@ Good to know:
 
 Stash has no server. Your files and comments stay on your computer unless you turn on Google Drive.
 
-## Google Drive setup (optional)
-1. In the [Google Cloud Console](https://console.cloud.google.com), create a project and enable the **Google Drive API**.
-2. Set up the OAuth consent screen as **External**, and add your own Google account as a **test user**.
-3. Create an OAuth client ID of type **Chrome Extension**. For the item ID, use Stash's ID from `chrome://extensions`.
-4. In `manifest.json`, replace the `client_id` value with your own.
-5. Reload Stash, then click **Connect Drive** in the popup and turn it on.
+Read the full [privacy policy](https://aditipoonia001-rgb.github.io/stash/privacy.html).
 
-Moving this folder or loading it on another computer can change Stash's ID, which means updating the client ID's item ID too.
+## Google Drive (optional)
+You don't need to set anything up. Click **Connect Drive** in the popup, turn it on and sign in with Google.
+
+- Stash can only see the files it creates in your Drive, not the rest of it.
+- Stash works fully without Drive. It's only for keeping an online copy.
+
+**Making your own version of Stash?** Use your own Google client: create one of type **Chrome Extension** in the [Google Cloud Console](https://console.cloud.google.com) with the Google Drive API enabled, then replace `key` and `client_id` in `manifest.json` with your own.
 
 ## Project files
 Stash uses plain JavaScript, HTML and CSS, with no frameworks.
