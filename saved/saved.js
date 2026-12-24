@@ -80,11 +80,38 @@ function createSavedItem(item) {
   row.append(createIcon(item.type), content, createThumbnail(item));
 
   const time = new Date(item.savedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
-  content.append(
-    createElement("div", "file-name", item.fileName),
-    createElement("div", "details", `${item.type}, ${time}`)
+  const name = createEditableText("file-name", item.title || item.fileName, "Click to rename", () =>
+    showEditor(name, {
+      field: document.createElement("input"),
+      label: "New name",
+      value: item.title || item.fileName,
+      maxLength: 120,
+      // An empty box, or the original name, goes back to the file's own name.
+      getMessage: (text) => ({
+        action: "rename-item",
+        itemId: item.id,
+        title: text === item.fileName ? "" : text,
+      }),
+    })
   );
-  if (item.comment) content.append(createElement("div", "comment", item.comment));
+  content.append(name, createElement("div", "details", `${item.type}, ${time}`));
+
+  // After renaming, still show what the file is called in Finder.
+  if (item.title && item.type !== "page") {
+    content.append(createElement("div", "details", `File: ${item.fileName}`));
+  }
+
+  const commentClass = item.comment ? "comment" : "comment empty";
+  const comment = createEditableText(commentClass, item.comment || "Add a comment", "Click to edit", () =>
+    showEditor(comment, {
+      field: document.createElement("textarea"),
+      label: "Comment",
+      value: item.comment || "",
+      maxLength: 2000,
+      getMessage: (text) => ({ action: "set-comment", itemId: item.id, comment: text }),
+    })
+  );
+  content.append(comment);
 
   if (item.driveFailed) content.append(createElement("div", "error", "Google Drive copy failed or is out of date."));
 
@@ -97,18 +124,59 @@ function createSavedItem(item) {
     buttons.append(createButton("Open in Drive", () => chrome.tabs.create({ url: item.driveLink })));
   }
 
-  // showCommentBox() comes from comment/comment-box.js.
-  buttons.append(
-    createButton(item.comment ? "Edit comment" : "Add comment", () =>
-      showCommentBox({ id: item.id, name: item.fileName, comment: item.comment || "" })
-    )
-  );
-  content.append(buttons);
+  if (buttons.children.length > 0) content.append(buttons);
   return row;
+}
+
+// Text you can click to edit. It's a button that looks like text, so it works
+// with the keyboard too.
+function createEditableText(className, text, hint, onClick) {
+  const button = createElement("button", `editable ${className}`, text);
+  button.type = "button";
+  button.title = hint;
+  button.addEventListener("click", onClick);
+  return button;
+}
+
+// Swaps a name or comment for a text box in the same place. Esc cancels.
+function showEditor(element, { field, label, value, maxLength, getMessage }) {
+  // Only edit one thing at a time, so unsaved words aren't lost.
+  const openField = document.querySelector(".edit-form input, .edit-form textarea");
+  if (openField) {
+    openField.focus();
+    return;
+  }
+
+  const form = createElement("form", "edit-form", "");
+  const error = createElement("div", "error", "");
+  field.value = value;
+  field.maxLength = maxLength;
+  field.setAttribute("aria-label", label);
+
+  const close = () => {
+    form.remove();
+    render();
+  };
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const response = await chrome.runtime.sendMessage(getMessage(field.value.trim()));
+    if (response.ok) close();
+    else error.textContent = "Couldn't save that. Try again.";
+  });
+  form.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") close();
+  });
+
+  form.append(field, createElement("button", "pill dark", "Save"), createButton("Cancel", close), error);
+  element.replaceWith(form);
+  field.focus();
+  if (field.tagName === "INPUT") field.select();
 }
 
 // Redraw when something is saved or a comment changes.
 chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (document.querySelector(".edit-form")) return; // Don't erase something being typed.
   if (areaName === "local" && changes.savedItems) render();
 });
 

@@ -190,7 +190,7 @@ async function askForComment(tabId, match) {
   await chrome.scripting.executeScript({
     target,
     func: (item) => showCommentBox(item),
-    args: [{ id: item.id, name: item.fileName || `New ${item.type}`, comment: item.comment || "" }],
+    args: [{ id: item.id, name: item.title || item.fileName || `New ${item.type}`, comment: item.comment || "" }],
   });
 }
 
@@ -203,6 +203,14 @@ async function setComment(itemId, comment) {
   if (!item?.done || !item.text) return;
   await replaceFile(`Stash/${item.folder}/${item.fileName}`, buildTextFile(item));
   queueUpload({ id: itemId }, buildTextBlob);
+}
+
+// "title" is the name you choose. "fileName" stays the same, because an
+// extension can't rename a file on disk and Stash needs its real name to find it.
+async function renameItem(itemId, title) {
+  await updateItem(itemId, { title });
+  const item = await findItem({ id: itemId });
+  if (item?.driveFileId) queueDriveRename(item);
 }
 
 // A saved page is only a record with a link. No file is downloaded.
@@ -243,7 +251,8 @@ async function getPageThumbnail(windowId) {
 
 function buildNotes(folder, items) {
   const sections = items.map((item) => {
-    const lines = [`## ${item.fileName.replace(/\s+/g, " ")}`, ""];
+    const lines = [`## ${(item.title || item.fileName).replace(/\s+/g, " ")}`, ""];
+    if (item.title && item.type !== "page") lines.push(`- File: ${item.fileName}`);
     lines.push(`- Type: ${item.type}`);
     lines.push(`- Saved: ${new Date(item.savedAt).toLocaleString()}`);
     if (item.sourceUrl) lines.push(`- Source: <${item.sourceUrl}>`);
@@ -285,6 +294,8 @@ function handleMessage(message) {
   switch (message.action) {
     case "set-comment":
       return setComment(message.itemId, message.comment);
+    case "rename-item":
+      return renameItem(message.itemId, message.title);
     case "save-page":
       return savePage(message);
     case "export-notes":

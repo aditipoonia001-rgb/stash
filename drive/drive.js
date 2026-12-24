@@ -45,6 +45,28 @@ async function openProjectInDrive(folder) {
   await chrome.tabs.create({ url: DRIVE_FOLDER_PAGE + folderId });
 }
 
+// Drive files can be renamed, unlike files on this computer.
+function queueDriveRename(item) {
+  runInOrder(async () => {
+    const { driveEnabled } = await chrome.storage.local.get({ driveEnabled: false });
+    if (!driveEnabled) return;
+
+    // Keep the ending, like ".png", so Drive still knows what kind of file it is.
+    const ending = item.fileName.match(/\.[^.]+$/)?.[0] || "";
+    let name = item.title || item.fileName;
+    if (!name.toLowerCase().endsWith(ending.toLowerCase())) name += ending;
+
+    await driveFetch(`${DRIVE_FILES_URL}/${item.driveFileId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    });
+  }).catch(async (error) => {
+    console.error("Stash couldn't rename the Drive copy:", error);
+    await updateItem(item.id, { driveFailed: true });
+  });
+}
+
 async function uploadItem(match, makeBlob) {
   const { driveEnabled } = await chrome.storage.local.get({ driveEnabled: false });
   if (!driveEnabled) return;

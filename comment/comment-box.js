@@ -1,5 +1,4 @@
 // background.js adds this file to a web page when you save with a comment.
-// The Saved items page uses it too.
 //
 // The box lives in a "shadow root", which keeps the website's CSS from changing
 // how our box looks, and our CSS from changing the website.

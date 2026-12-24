@@ -11,6 +11,7 @@ Pick a folder and press Start. Until you press Stop or close Chrome, what you sa
 - Add a comment to anything you save
 - See a folder's saved items and open their source pages
 - Optionally copy text, screenshots, images and `notes.md` to Google Drive, with a bookmark to each project's Drive folder
+- Rename saved items
 - Export a folder's sources and comments to `notes.md`
 
 ## Install
@@ -53,6 +54,7 @@ Moving this folder or loading it on another computer can change Stash's ID, whic
 - Saved text may lose its line breaks.
 - Screenshots cover only the visible part of the page.
 - Some sites hide the page a download came from, so its source may be less exact.
+- Renaming an item changes its name in Stash, `notes.md` and Drive, but not the file on your computer.
 - Renaming or deleting a file in Finder doesn't update the saved items list.
 - The comment box can't open on some pages, such as `chrome://` pages. The file is still saved, and you can add a comment from **View saved items**.
 - Removing the extension deletes its list and comments. Export your notes first.
