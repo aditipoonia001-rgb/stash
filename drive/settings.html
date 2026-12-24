@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Stash: Google Drive</title>
+    <link rel="icon" href="../icons/icon-32.png">
+    <link rel="stylesheet" href="../style/glass.css">
+    <link rel="stylesheet" href="settings.css">
+    <script src="settings.js" defer></script>
+  </head>
+  <body>
+    <div class="aura" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <main class="glass">
+      <img src="../icons/logo.svg" alt="" width="56" height="56">
+      <h1>Google Drive</h1>
+      <p id="status" role="status"></p>
+      <p>Stash always saves to this computer. When this is on, it also:</p>
+      <ul>
+        <li>uploads new text, screenshots and images to a Stash folder in your Drive</li>
+        <li>uploads notes.md each time you click Export notes</li>
+        <li>bookmarks each project's Drive folder, so you can open it from any device</li>
+      </ul>
+      <p>Normal downloads aren't uploaded.</p>
+      <p>Chrome will ask for access to all websites. Stash uses it to fetch the images you choose to save.</p>
+      <button id="toggle-button" class="pill" type="button"></button>
+      <p id="message" class="error" role="alert"></p>
+    </main>
+  </body>
+</html>

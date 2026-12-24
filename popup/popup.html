@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Stash</title>
+    <link rel="stylesheet" href="../style/glass.css">
+    <link rel="stylesheet" href="popup.css">
+    <script src="popup.js" defer></script>
+  </head>
+  <body>
+    <div class="aura" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <!-- The colored light around the edge while Stash is ON. -->
+    <div class="edge-glow" aria-hidden="true"><div class="edge wide"></div></div>
+    <div class="edge" aria-hidden="true"></div>
+
+    <header>
+      <img src="../icons/logo.svg" alt="" width="28" height="28">
+      <h1>Stash</h1>
+      <button id="drive-button" type="button" aria-label="Google Drive settings" title="Google Drive settings">
+        <svg class="icon" aria-hidden="true"><use href="../icons/ui.svg#settings"></use></svg>
+      </button>
+    </header>
+
+    <main class="card glass">
+      <div id="off-view">
+        <label for="folder-select">Project folder</label>
+        <div class="row">
+          <select id="folder-select"></select>
+          <button id="new-folder-button" type="button" aria-label="New folder" title="New folder" aria-expanded="false" aria-controls="new-folder-form">
+            <svg class="icon" aria-hidden="true"><use href="../icons/ui.svg#plus"></use></svg>
+          </button>
+        </div>
+
+        <form id="new-folder-form" hidden>
+          <label for="new-folder-name">New folder name</label>
+          <div class="row">
+            <input id="new-folder-name" type="text" maxlength="50" autocomplete="off" placeholder="e.g. DBMS notes">
+            <button class="pill" type="submit">Add</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="on-view" role="status" hidden>
+        <!-- Same drawing as icons/logo.svg. It's written out here so popup.css can move the page. -->
+        <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs>
+<linearGradient id="logo-back" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1fb2ff"/><stop offset=".5" stop-color="#6d62ff"/><stop offset="1" stop-color="#ff4f9f"/></linearGradient>
+<linearGradient id="logo-page" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#ffe3b8"/></linearGradient>
+<linearGradient id="logo-front" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".82"/><stop offset=".55" stop-color="#dfe4ff" stop-opacity=".42"/><stop offset="1" stop-color="#ffd5ea" stop-opacity=".66"/></linearGradient>
+<filter id="logo-blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.4"/></filter>
+<clipPath id="logo-clip"><rect x="5" y="29" width="54" height="28" rx="8"/></clipPath></defs>
+<path d="M7 17a7 7 0 0 1 7-7h10.5a7 7 0 0 1 5 2.1l3.4 3.4H50a7 7 0 0 1 7 7V48a8 8 0 0 1-8 8H15a8 8 0 0 1-8-8z" fill="url(#logo-back)"/>
+<g class="logo-page"><rect x="16" y="19" width="32" height="30" rx="4" fill="url(#logo-page)"/><path d="M22 25.5h14" stroke="#6d62ff" stroke-opacity=".55" stroke-width="2.4" stroke-linecap="round"/></g>
+<g clip-path="url(#logo-clip)"><g filter="url(#logo-blur)"><rect x="5" y="29" width="54" height="30" fill="url(#logo-back)"/><rect x="17" y="24" width="30" height="20" fill="#fff3dc"/></g></g>
+<rect x="5" y="29" width="54" height="28" rx="8" fill="url(#logo-front)"/><rect x="5.7" y="29.7" width="52.6" height="26.6" rx="7.3" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="1.4"/></svg>
+        <div>
+          <div class="small">Saving to</div>
+          <div id="active-folder"></div>
+          <div id="item-count" class="small"></div>
+        </div>
+      </div>
+
+      <button id="toggle-button" class="pill" type="button" disabled>Start saving</button>
+      <p id="message" class="error" role="alert"></p>
+    </main>
+
+    <div class="grid">
+      <button id="save-page-button" class="tile glass" type="button" disabled>
+        <svg class="icon" aria-hidden="true"><use href="../icons/ui.svg#page"></use></svg>
+        <span>Save this page</span>
+      </button>
+      <button id="view-button" class="tile glass" type="button" disabled>
+        <svg class="icon" aria-hidden="true"><use href="../icons/ui.svg#list"></use></svg>
+        <span>View saved items</span>
+      </button>
+      <button id="export-button" class="tile glass" type="button" disabled>
+        <svg class="icon" aria-hidden="true"><use href="../icons/ui.svg#text"></use></svg>
+        <span>Export notes</span>
+      </button>
+      <button id="open-drive-button" class="tile glass" type="button">
+        <svg class="icon" aria-hidden="true"><use href="../icons/ui.svg#cloud"></use></svg>
+        <span id="open-drive-label">Connect Drive</span>
+      </button>
+    </div>
+
+    <footer>
+      <span>Screenshot <kbd id="screenshot-key"></kbd></span>
+      <span>With comment <kbd id="comment-key"></kbd></span>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,32 @@
+/* Colors, glass panels and buttons come from ../style/glass.css. */
+
+body {
+  padding: 48px 16px;
+  line-height: 1.5;
+}
+
+.aura {
+  filter: blur(90px);
+}
+
+main {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 28px;
+  border-radius: 28px;
+}
+
+h1 {
+  margin: 8px 0 0;
+  font-size: 26px;
+}
+
+#status {
+  margin: 0 0 16px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+ul {
+  padding-left: 20px;
+}
