@@ -3,32 +3,90 @@ A Chrome extension that saves text, screenshots and files into one project folde
 
 Pick a folder and press Start. Until you press Stop or close Chrome, what you save goes to `Downloads/Stash/<folder>/`, and Stash remembers which page it came from.
 
+## Why I built it
+As a college student, I'd start preparing for every exam the same way: hunting for resources scattered across different websites and Google Drive links, for every single subject. I built Stash to keep everything for a subject in one place, so I can spend that time studying instead of searching. It's just as handy for research work, because everything you save stays linked to where you found it.
+
+## Screenshots
+
+**The popup:** choose a folder, start saving and take screenshots.
+
+<img src="images/popup.png" alt="Stash popup while saving to a folder, with buttons for saving the page, viewing items, exporting notes, Drive and screenshots" width="320">
+
+**Saved items:** everything in a folder, with previews, comments and links to the source.
+
+<img src="images/saved-items.png" alt="Saved items page showing a search bar and a list of saved screenshots, pages and images" width="800">
+
 ## Features
-- Save selected text or an image from the right-click menu
-- Drag over part of a page to save it as a screenshot, from the popup, the right-click menu or a keyboard shortcut
-- Send normal downloads to the project folder automatically
-- Save a link to the current page
-- Add a comment to anything you save
-- See a folder's saved items and open their source pages
-- Optionally copy text, screenshots, images and `notes.md` to Google Drive, with a bookmark to each project's Drive folder
-- Search a folder's saved items, and click a thumbnail to open the file
-- Rename or delete saved items, and delete folders, with Undo
-- Export a folder's sources and comments to `notes.md`
+
+### Project folders
+- Create a folder for each project or subject.
+- Choose one and press **Start saving**. The Stash icon shows a green **ON** badge.
+- Press **Stop** when you're done. Closing Chrome also stops it.
+
+### Saving things
+- **Text:** select it, right-click and choose **Save text**. It's saved as a `.txt` file.
+- **Images:** right-click an image and choose **Save image**.
+- **Screenshots:** drag over the part of the page you want.
+- **Downloads:** anything you download while Stash is ON goes into the project folder automatically.
+- **Pages:** click **Save this page** in the popup to keep a link to it. Saving the same page again updates it instead of adding a copy.
+
+### Comments
+- Choose a **with comment** option when you save text, an image or a screenshot.
+- The comment box opens on the page you're on, so you don't lose your place.
+- Add, change or remove a comment later from **View saved items**.
+- Comments on saved text are also written inside its `.txt` file.
+
+### Saved items page
+- **Preview:** items show a small picture, the first lines of text or the file type.
+- **Open:** click a thumbnail to open the file or page.
+- **Source:** click **Open source** to go back to where you found it.
+- **Search:** find items by name, comment, saved text, link or type.
+- **Edit:** click a name or comment to change it.
+- **Delete:** remove an item or a whole folder from Stash. You can also choose to delete an item's file from your computer.
+- **Undo:** bring back what you just deleted from the list, for up to 8 seconds. A file deleted from your computer can't be brought back.
+
+### Notes
+- Click **Export notes** to make a `notes.md` file with the folder's sources and comments.
+
+### Google Drive (optional)
+- It's off until you turn it on and sign in.
+- New text, screenshots, images and `notes.md` are copied to a Stash folder in your Drive.
+- Each project gets one bookmark that opens its Drive folder.
+
+### Design
+- Glass-style look, with light and dark modes that follow your computer's setting.
+
+## How to use it
+1. Click the Stash icon and create a folder, such as `DBMS notes`.
+2. Press **Start saving**.
+3. Browse and save what you need.
+4. Click **View saved items** to see everything in that folder.
+5. Click **Export notes** if you want a summary file, then press **Stop**.
+
+Your files are in `Downloads/Stash/<folder>/`.
 
 ## Install
 1. Download or clone this repository.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and choose this folder.
+4. Refresh any tabs that were already open.
 
-## Shortcuts
+## Taking screenshots
+You can start one from the popup, the right-click menu or a shortcut:
+
 | Action | Mac | Windows |
 |---|---|---|
 | Save screenshot | Option+Shift+S | Alt+Shift+S |
 | Save screenshot with comment | Option+Shift+C | Alt+Shift+C |
 
-Drag to select an area, press Enter for the whole visible page, or Esc to cancel. On pages where Chrome blocks the selection screen, a picture of the page opens in a temporary tab to select from.
+- **Drag** to select an area. It saves when you let go.
+- Press **Enter** to save everything visible.
+- Press **Esc** to cancel.
 
-If a shortcut does nothing while Stash is ON, set it at `chrome://extensions/shortcuts`.
+Good to know:
+- If the icon shows **OFF**, press **Start saving** first.
+- If a shortcut does nothing, set it at `chrome://extensions/shortcuts`.
+- Some pages block the selection screen. Stash then opens a picture of the page in a temporary tab, and you select from that.
 
 ## Permissions
 | Permission | Why Stash needs it |
@@ -38,7 +96,7 @@ If a shortcut does nothing while Stash is ON, set it at `chrome://extensions/sho
 | `downloads` | Save files into the project folder |
 | `downloads.open` | Open a file when you click its thumbnail |
 | `activeTab` | Capture or save the current page when you ask |
-| `scripting` | Show the comment box on the page |
+| `scripting` | Read selected text, and show the comment box and screenshot selection on the page |
 | `identity` | Sign in to Google, only if you turn on Drive |
 | `bookmarks` | Optional. Bookmark each project's Drive folder |
 | Access to all websites | Optional. Fetch the images you save, so they can be copied to Drive |
@@ -49,10 +107,25 @@ Stash has no server. Your files and comments stay on your computer unless you tu
 1. In the [Google Cloud Console](https://console.cloud.google.com), create a project and enable the **Google Drive API**.
 2. Set up the OAuth consent screen as **External**, and add your own Google account as a **test user**.
 3. Create an OAuth client ID of type **Chrome Extension**. For the item ID, use Stash's ID from `chrome://extensions`.
-4. In `manifest.json`, replace `YOUR_CLIENT_ID.apps.googleusercontent.com` with your client ID.
-5. Reload Stash, then click **Google Drive** in the popup and turn it on.
+4. In `manifest.json`, replace the `client_id` value with your own.
+5. Reload Stash, then click **Connect Drive** in the popup and turn it on.
 
 Moving this folder or loading it on another computer can change Stash's ID, which means updating the client ID's item ID too.
+
+## Project files
+Stash uses plain JavaScript, HTML and CSS, with no frameworks.
+
+| File or folder | What it does |
+|---|---|
+| `manifest.json` | Tells Chrome about Stash: its permissions, shortcuts and files |
+| `background.js` | Does the saving, naming and record keeping |
+| `popup/` | The window that opens from the Stash icon |
+| `saved/` | The Saved items page and its thumbnails |
+| `screenshot/` | Selecting and cropping screenshots |
+| `comment/` | The comment box shown on pages |
+| `drive/` | Google Drive uploads and settings |
+| `style/`, `icons/` | Shared design and icons |
+| `images/` | Pictures for this README |
 
 ## Known limits
 - Saved text may lose its line breaks on pages that don't let Stash read the selection.
@@ -61,7 +134,7 @@ Moving this folder or loading it on another computer can change Stash's ID, whic
 - Some sites hide the page a download came from, so its source may be less exact.
 - Renaming an item changes its name in Stash, `notes.md` and Drive, but not the file on your computer.
 - Renaming or deleting a file in Finder doesn't update the saved items list.
-- The comment box can't open on some pages, such as `chrome://` pages. The file is still saved, and you can add a comment from **View saved items**.
+- The comment box can't open on some pages. Your file is still saved, and you can add a comment from **View saved items**.
 - Removing the extension deletes its list and comments. Export your notes first.
 - Normal downloads aren't copied to Google Drive, and some websites may block the image copy.
 - Changing a comment on saved text replaces its `.txt` file, including any edits you made to it.
