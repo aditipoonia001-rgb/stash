@@ -92,6 +92,7 @@ Good to know:
 | Permission | Why Stash needs it |
 |---|---|
 | `storage` | Remember folders, saved items and comments |
+| `unlimitedStorage` | Keep saving after the list passes Chrome's normal 10 MB limit |
 | `contextMenus` | Add the right-click options |
 | `downloads` | Save files into the project folder |
 | `downloads.open` | Open a file when you click its thumbnail |

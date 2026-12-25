@@ -196,7 +196,9 @@ function updateSavedItems(change) {
     const { savedItems } = await chrome.storage.local.get({ savedItems: [] });
     await chrome.storage.local.set({ savedItems: change(savedItems) });
   });
-  lastUpdate = update.catch(() => {}); // One failure shouldn't block later updates.
+  // One failure shouldn't block later updates, but it shouldn't be hidden either:
+  // the file may have downloaded without appearing in the list.
+  lastUpdate = update.catch(showErrorBadge);
   return update;
 }
 
@@ -244,7 +246,9 @@ chrome.downloads.onChanged.addListener(async (delta) => {
   const fileName = download.filename.split(/[\\/]/).pop(); // Last part of the full path.
   await updateSavedItems((items) =>
     items.map((item) => (item.downloadId === delta.id ? { ...item, fileName, done: true } : item))
-  );
+  ).catch((error) => {
+    console.error("Stash couldn't mark this item as finished:", error);
+  });
 });
 
 // ---------- Comments, pages and notes ----------
