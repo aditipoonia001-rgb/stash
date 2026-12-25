@@ -22,7 +22,10 @@ const MENU_ITEMS = [
 const TEXT_URL_START = "data:text/plain;charset=utf-8,";
 
 // Files we replace on purpose: notes.md, and text files whose comment changed.
-const REPLACE_URL_START = "data:text/plain;stash=replace;charset=utf-8,";
+// The type must match the file's ending, or Chrome changes the ending to match
+// the type: notes.md labelled as text/plain gets saved as notes.txt.
+const REPLACE_TEXT_URL_START = "data:text/plain;stash=replace;charset=utf-8,";
+const REPLACE_NOTES_URL_START = "data:text/markdown;stash=replace;charset=utf-8,";
 
 // Chrome gives us screenshots as data: URLs. We add a "stash=screenshot" label
 // so we can tell them apart from web page images that are also data: URLs.
@@ -75,7 +78,7 @@ chrome.runtime.onInstalled.addListener(async () => {
 // Chrome remembers the menu items after a restart, but Stash starts OFF.
 chrome.runtime.onStartup.addListener(async () => {
   updateMenus(await getActiveFolder());
-  await forgetDownloadIds();
+  await tidyRecords();
 });
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
@@ -202,10 +205,14 @@ function updateSavedItems(change) {
   return update;
 }
 
+// Downloads that failed for good, so a late detail can't bring a record back.
+const failedDownloads = new Set();
+
 // Adds details to a download's record, creating the record if needed.
 function recordDetails(downloadId, details) {
   return updateSavedItems((items) => {
     const exists = items.some((item) => item.downloadId === downloadId);
+    if (!exists && failedDownloads.has(downloadId)) return items; // It failed before we got here.
     if (!exists) return [...items, { id: crypto.randomUUID(), downloadId, ...details }];
     return items.map((item) => (item.downloadId === downloadId ? { ...item, ...details } : item));
   });
@@ -225,8 +232,11 @@ function updateItem(itemId, details) {
 }
 
 // Chrome can reuse download IDs after a restart, so old records let go of theirs.
-function forgetDownloadIds() {
-  return updateSavedItems((items) => items.map((item) => ({ ...item, downloadId: null })));
+// Unfinished records can't be matched to their download any more, so they go.
+function tidyRecords() {
+  return updateSavedItems((items) =>
+    items.filter((item) => item.done).map((item) => ({ ...item, downloadId: null }))
+  );
 }
 
 // Items saved by version 0.5.0 have no id, so give them one.
@@ -236,20 +246,42 @@ function addMissingIds() {
   );
 }
 
-// When a download finishes, store its final name and mark its record as done.
+// A download ends as "complete" or "interrupted" (it failed or was cancelled).
 chrome.downloads.onChanged.addListener(async (delta) => {
-  if (delta.state?.current !== "complete") return;
+  const state = delta.state?.current;
+  if (state !== "complete" && state !== "interrupted") return;
 
   const [download] = await chrome.downloads.search({ id: delta.id });
   if (!download) return;
 
-  const fileName = download.filename.split(/[\\/]/).pop(); // Last part of the full path.
-  await updateSavedItems((items) =>
-    items.map((item) => (item.downloadId === delta.id ? { ...item, fileName, done: true } : item))
-  ).catch((error) => {
-    console.error("Stash couldn't mark this item as finished:", error);
-  });
+  try {
+    if (state === "complete") await finishRecord(download);
+    else await removeFailedRecord(download);
+  } catch (error) {
+    console.error("Stash couldn't update this item:", error);
+  }
 });
+
+// Stores the file's final name and marks its record as done.
+function finishRecord({ id, filename }) {
+  const fileName = filename.split(/[\\/]/).pop(); // Last part of the full path.
+  return updateSavedItems((items) =>
+    items.map((item) => (item.downloadId === id ? { ...item, fileName, done: true } : item))
+  );
+}
+
+async function removeFailedRecord({ id, error, canResume }) {
+  const { savedItems } = await chrome.storage.local.get({ savedItems: [] });
+  const isOurs = savedItems.some((item) => item.downloadId === id);
+  if (isOurs && error !== "USER_CANCELED") showErrorBadge();
+
+  // You can still press Resume, and then the record is needed. If you never do,
+  // tidyRecords() removes it the next time Chrome starts.
+  if (canResume) return;
+
+  failedDownloads.add(id);
+  await updateSavedItems((items) => items.filter((item) => item.downloadId !== id));
+}
 
 // ---------- Comments, pages and notes ----------
 
@@ -423,7 +455,8 @@ let replacePath = "";
 
 async function replaceFile(path, content) {
   replacePath = path;
-  await chrome.downloads.download({ url: REPLACE_URL_START + encodeURIComponent(content) });
+  const urlStart = path.endsWith(".md") ? REPLACE_NOTES_URL_START : REPLACE_TEXT_URL_START;
+  await chrome.downloads.download({ url: urlStart + encodeURIComponent(content) });
 }
 
 async function exportNotes(folder) {
@@ -604,7 +637,9 @@ chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
   // Leave other extensions' downloads alone, but handle ours and normal ones.
   if (item.byExtensionId && item.byExtensionId !== chrome.runtime.id) return;
 
-  if (item.byExtensionId && item.url.startsWith(REPLACE_URL_START)) {
+  const isReplacement =
+    item.url.startsWith(REPLACE_TEXT_URL_START) || item.url.startsWith(REPLACE_NOTES_URL_START);
+  if (item.byExtensionId && isReplacement) {
     suggest({ filename: replacePath, conflictAction: "overwrite" });
     return;
   }

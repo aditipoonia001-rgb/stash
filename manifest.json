@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Stash",
-  "version": "0.22.1",
+  "version": "0.22.2",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApm9PgYs02uM/E3iHKjyqqypcvRVLqvF4icCSzQe0qEFejtooOHG68i+QKHiYNd2ixJ53FEk5IZUPx9uiBxGNlIJMcD6ZeDMJEH32gswl5W1fDt813T/Y3x3rA+HO0C78VBS2MQkAzgM0WqwC3J0W2AFTVj+ggIZySyMh6+FQnRN65gjQFyUPf6qU0ncBOoPj2l1GjNVdZl5hGQIct2JWC1uNAmMV0Waw1x6+hZA/seUOe6rncoBe/+1ilZLTOfxr/5royxDFegAZC451bvQhDwS2jE6WqjOio1/ZVtiSGE4oab6Tpu4H+REPu/YbJWukZ6xKB1xEmq2Fs5lFiBOhJQIDAQAB",
   "description": "Pick a folder, press Start, and save what you find while browsing.",
   "icons": {
